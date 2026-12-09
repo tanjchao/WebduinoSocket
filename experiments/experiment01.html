@@ -1,0 +1,493 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>實驗01｜Webduino Smart 智慧插座</title>
+
+<!-- Webduino 程式庫 -->
+<script src="https://webduino.io/components/webduino-js/dist/webduino-all.min.js"></script>
+<script src="https://webduinoio.github.io/webduino-blockly/webduino-blockly.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: "Microsoft JhengHei", sans-serif;
+}
+
+.container {
+    max-width: 560px;
+    margin: 30px auto;
+    padding: 30px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px #0004;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+.subtitle {
+    color: #94a3b8;
+    line-height: 1.8;
+}
+
+.tag {
+    color: #93c5fd;
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+
+.connection {
+    padding: 18px;
+    background: #0f172a;
+    border-radius: 14px;
+    margin: 24px 0;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #1e293b;
+    color: white;
+    font-size: 17px;
+}
+
+button {
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.connect-btn {
+    width: 100%;
+    background: #2563eb;
+}
+
+#status {
+    margin: 16px 0 0;
+    color: #fbbf24;
+    font-size: 14px;
+}
+
+.light-area {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.bulb {
+    width: 140px;
+    height: 155px;
+    margin: auto;
+    transition: filter 0.3s;
+}
+
+.bulb path.glass {
+    fill: #334155;
+    stroke: #64748b;
+    stroke-width: 2;
+}
+
+.bulb.active path.glass {
+    fill: #fde047;
+    stroke: #fbbf24;
+}
+
+.bulb.active {
+    filter: drop-shadow(0 0 25px #facc1588);
+}
+
+#powerState {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.on-btn {
+    background: #16a34a;
+}
+
+.off-btn {
+    background: #dc2626;
+}
+
+.info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.info-item {
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.info-item small {
+    display: block;
+    color: #94a3b8;
+    margin-bottom: 8px;
+}
+
+.info-item strong {
+    font-size: 19px;
+}
+
+.notice {
+    margin-top: 20px;
+    padding: 12px;
+    background: #422006;
+    border-radius: 8px;
+    color: #fde68a;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.footer {
+    text-align: center;
+    margin-top: 24px;
+    color: #64748b;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <div class="tag">EXPERIMENT 01</div>
+
+    <h1>智慧插座｜網頁操控</h1>
+
+    <div class="subtitle">
+        Webduino Smart 智慧插座<br>
+        16＋1 種控制系統
+    </div>
+
+    <div class="connection">
+        <label for="deviceID">Device ID</label>
+
+        <input id="deviceID"
+               placeholder="請輸入 Smart Device ID"
+               autocomplete="off"
+               spellcheck="false">
+
+        <button id="connectBtn" class="connect-btn">
+            連接 Webduino Smart
+        </button>
+
+        <div id="status" role="status">尚未連線</div>
+    </div>
+
+    <div class="light-area">
+
+        <svg id="bulb" class="bulb"
+             viewBox="0 0 140 155">
+
+            <path class="glass"
+                  d="M48 105
+                     C48 91 24 79 24 50
+                     A46 46 0 0 1 116 50
+                     C116 79 92 91 92 105 Z"/>
+
+            <rect x="49" y="107"
+                  width="42" height="32"
+                  rx="5" fill="#64748b"/>
+
+            <path d="M49 115H91
+                     M49 124H91
+                     M53 133H87"
+                  stroke="#cbd5e1"
+                  stroke-width="3"/>
+
+            <rect x="59" y="139"
+                  width="22" height="8"
+                  rx="4" fill="#94a3b8"/>
+
+        </svg>
+
+        <div id="powerState">未知</div>
+        <div class="subtitle">最近送出的控制指令</div>
+
+    </div>
+
+    <div class="buttons">
+
+        <button id="onBtn"
+                class="on-btn" disabled>
+            ON 指令
+        </button>
+
+        <button id="offBtn"
+                class="off-btn" disabled>
+            OFF 指令
+        </button>
+
+    </div>
+
+    <div class="info">
+
+        <div class="info-item">
+            <small>開發板</small>
+            <strong>Smart</strong>
+        </div>
+
+        <div class="info-item">
+            <small>通訊協定</small>
+            <strong>MQTT</strong>
+        </div>
+
+        <div class="info-item">
+            <small>控制腳位</small>
+            <strong>GPIO 5</strong>
+        </div>
+
+        <div class="info-item">
+            <small>控制指令次數</small>
+            <strong id="count">0</strong>
+        </div>
+
+    </div>
+
+    <div class="notice">
+        本版本僅供低壓實驗使用。
+        ON／OFF 為控制指令，不代表插座實際通電狀態。
+        尚未完成安全檢查前，請勿接上 110V 市電。
+    </div>
+
+    <div class="footer">
+        Webduino Smart 16＋1 Project<br>
+        Experiment 01 · Version 1.0
+    </div>
+
+</main>
+
+<script>
+
+// ========================================
+// 01. 共用硬體參數
+// ========================================
+
+const CONFIG = {
+    board: "Smart",
+    transport: "mqtt",
+    relayPin: 5,
+    samplingInterval: 250
+};
+
+let boardInstance = null;
+let led = null;
+let connected = false;
+let commandCount = 0;
+let connectionTimer = null;
+
+const $ = id => document.getElementById(id);
+
+// ========================================
+// 02. 操作介面
+// ========================================
+
+function updateUI(state) {
+    $("bulb").classList.toggle("active", state === true);
+
+    $("powerState").textContent =
+        state === null ? "未知" :
+        state ? "ON" : "OFF";
+
+    $("powerState").style.color =
+        state === null ? "#94a3b8" :
+        state ? "#facc15" : "#cbd5e1";
+
+    $("count").textContent = commandCount;
+}
+
+function updateConnection(message, ready) {
+    connected = ready;
+
+    $("status").textContent = message;
+    $("status").style.color =
+        ready ? "#4ade80" : "#fbbf24";
+
+    $("onBtn").disabled = !ready;
+    $("offBtn").disabled = !ready;
+
+    if (!ready) {
+        updateUI(null);
+    }
+}
+
+// ========================================
+// 03. Webduino Smart 連線
+// ========================================
+
+function connectBoard() {
+
+    if (connected) return;
+
+    const device = $("deviceID").value.trim();
+
+    if (!device) {
+        alert("請輸入 Device ID");
+        return;
+    }
+
+    if (typeof boardReady !== "function" ||
+        typeof getLed !== "function") {
+        updateConnection("Webduino 程式庫載入失敗", false);
+        return;
+    }
+
+    $("connectBtn").disabled = true;
+    updateConnection("正在連線……", false);
+
+    connectionTimer = setTimeout(function () {
+        if (!connected) {
+            updateConnection(
+                "連線逾時，請確認裝置後重新整理網頁。",
+                false
+            );
+        }
+    }, 20000);
+
+    try {
+
+        boardReady({
+
+            board: CONFIG.board,
+            device: device,
+            transport: CONFIG.transport
+
+        }, function (board) {
+
+            clearTimeout(connectionTimer);
+
+            boardInstance = board;
+
+            board.samplingInterval =
+                CONFIG.samplingInterval;
+
+            try {
+                led = getLed(board, CONFIG.relayPin);
+            } catch (error) {
+                updateConnection("GPIO 初始化失敗", false);
+                console.error(error);
+                return;
+            }
+
+            if (typeof board.on === "function") {
+                board.on("disconnect", function () {
+                    updateConnection("裝置已斷線", false);
+                });
+
+                board.on("error", function () {
+                    updateConnection("裝置連線異常", false);
+                });
+            }
+
+            // 不主動呼叫 led.on() 或 led.off()
+            // 初始繼電器狀態仍須實際確認。
+
+            updateUI(null);
+            updateConnection("Webduino Smart 已連線", true);
+
+            $("connectBtn").textContent = "已連線";
+
+        });
+
+    } catch (error) {
+
+        clearTimeout(connectionTimer);
+        updateConnection("連線失敗", false);
+        console.error(error);
+
+    }
+}
+
+// ========================================
+// 04. 共用繼電器控制核心
+// ========================================
+
+function setRelay(state) {
+
+    if (!connected || !led) {
+        alert("請先連接 Webduino Smart");
+        return;
+    }
+
+    try {
+
+        if (state) {
+            led.on();
+        } else {
+            led.off();
+        }
+
+        commandCount++;
+        updateUI(state);
+
+    } catch (error) {
+
+        updateConnection("控制指令發生錯誤", false);
+        console.error(error);
+
+    }
+}
+
+// ========================================
+// 05. 網頁按鈕事件
+// ========================================
+
+$("connectBtn").addEventListener(
+    "click", connectBoard
+);
+
+$("onBtn").addEventListener(
+    "click", function () {
+        setRelay(true);
+    }
+);
+
+$("offBtn").addEventListener(
+    "click", function () {
+        setRelay(false);
+    }
+);
+
+updateUI(null);
+
+</script>
+
+</body>
+</html>
